@@ -1,40 +1,61 @@
 version: '3.8'
 
 services:
+  # 1. PostgreSQL Database
   postgres:
     image: postgres:15-alpine
     container_name: corepay-postgres
-    environment:
-      POSTGRES_DB: corepay
-      POSTGRES_USER: user
-      POSTGRES_PASSWORD: password
     ports:
       - "5432:5432"
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:-corepay_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-corepay_password}
+      POSTGRES_DB: ${DB_NAME:-corepay_db}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-corepay_user} -d ${DB_NAME:-corepay_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
+  # 2. Redis Cache
   redis:
     image: redis:7-alpine
     container_name: corepay-redis
     ports:
       - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
 
+  # 3. Zookeeper (Required for Kafka)
   zookeeper:
-    image: confluentinc/cp-zookeeper:7.3.0
+    image: confluentinc/cp-zookeeper:7.5.0
     container_name: corepay-zookeeper
+    ports:
+      - "2181:2181"
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "2181:2181"
+    restart: unless-stopped
 
+  # 4. Kafka Message Broker
   kafka:
-    image: confluentinc/cp-kafka:7.3.0
+    image: confluentinc/cp-kafka:7.5.0
     container_name: corepay-kafka
     depends_on:
       - zookeeper
     ports:
       - "9092:9092"
+      - "29092:29092"
     environment:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
@@ -42,6 +63,27 @@ services:
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    restart: unless-stopped
+
+  # 5. Kafdrop (Kafka Web UI for local debugging)
+  kafdrop:
+    image: obsidiandynamics/kafdrop
+    container_name: corepay-kafdrop
+    depends_on:
+      - kafka
+    ports:
+      - "9000:9000"
+    environment:
+      KAFKA_BROKERCONNECT: "kafka:29092"
+      JVM_OPTS: "-Xms16M -Xmx48M -Xss48M -XX:-TieredCompilation -XX:+UseStringDeduplication -noverify"
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+  redis_data:
+  kafka_data:

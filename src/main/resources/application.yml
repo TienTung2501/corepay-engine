@@ -1,50 +1,126 @@
+server:
+  shutdown: graceful
+  tomcat:
+    connection-timeout: 5s
+    max-swallow-size: 2MB
+
 spring:
   application:
     name: corepay-engine
 
-  datasource:
-    url: jdbc:postgresql://localhost:5432/corepay
-    username: user
-    password: password
-    driver-class-name: org.postgresql.Driver
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
 
+  # 1. POSTGRESQL CONFIG
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/corepay_db}
+    username: ${DB_USERNAME:corepay_user}
+    password: ${DB_PASSWORD:corepay_password}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 10
+      connection-timeout: 20000
+
+  # 2. JPA & HIBERNATE CONFIG
   jpa:
-    hibernate:
-      ddl-auto: validate
     show-sql: true
     properties:
       hibernate:
         format_sql: true
+        ddl-auto: validate
 
-  kafka:
-    bootstrap-servers: localhost:9092
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-    consumer:
-      group-id: corepay-group
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        spring.json.trusted.packages: "*"
+  # 3. FLYWAY CONFIG
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
 
+  # 4. REDIS CONFIG
   data:
     redis:
       host: localhost
       port: 6379
+      timeout: 500ms
+      lettuce:
+        pool:
+          max-active: 32
+          max-idle: 16
+          min-idle: 4
+          max-wait: 500ms
 
-resilience4j:
-  circuitbreaker:
-    instances:
-      paymentService:
-        registerHealthIndicator: true
-        slidingWindowSize: 100
-        permittedNumberOfCallsInHalfOpenState: 10
-        waitDurationInOpenState: 10000
-        failureRateThreshold: 50
-        eventConsumerBufferSize: 10
+  # 5. KAFKA CONFIG
+  kafka:
+    bootstrap-servers: localhost:9092
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+    consumer:
+      group-id: corepay-group
+      auto-offset-reset: earliest
+      max-poll-records: 50
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        max.poll.interval.ms: 300000
+    template:
+      observation-enabled: true
+    listener:
+      observation-enabled: true
 
+# 6. OBSERVABILITY & TRACING CONFIG
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  tracing:
+    sampling:
+      probability: 1.0 # Trace 100% request
+      
 logging:
-  level:
-    com.corepay: DEBUG
+  pattern:
+    level: "%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]"
+    console: "%clr(%d{${LOG_DATEFORMAT_PATTERN:-yyyy-MM-dd'T'HH:mm:ss.SSSXXX}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-40.40logger{39}){cyan} %clr(:){faint} [%X{traceId:-},%X{spanId:-}] %m%n${LOG_EXCEPTION_CONVERSION_WORD:-%wEx}"
+
+app:
+  auth:
+    refresh-token-cleanup-cron: ${REFRESH_TOKEN_CLEANUP_CRON:0 0 3 * * ?}
+
+  jwt:
+    secret: ${JWT_SECRET:local-dev-jwt-secret-change-me-please-32-bytes}
+    expirationInMs: ${JWT_EXPIRATION_MS:86400000}
+
+  security:
+    expose-actuator: false
+    expose-swagger: false
+    cors-allowed-origins: "http://localhost:3000"
+
+  websocket:
+    allowed-origins: "http://localhost:3000"
+
+  webhook:
+    hmac-secret: ${WEBHOOK_HMAC_SECRET:dev-webhook-secret}
+
+  timezone: ${APP_TIMEZONE:Asia/Ho_Chi_Minh}
+
+  report:
+    end-of-day-cron: ${END_OF_DAY_CRON:59 59 23 * * ?}
+    prewarm-next-day-cron: ${REPORT_PREWARM_NEXT_DAY_CRON:0 55 23 * * ?}
+
+  payment:
+    processing-timeout-cron: ${PAYMENT_PROCESSING_TIMEOUT_CRON:0 */10 * * * ?}
+    processing-timeout-minutes: ${PAYMENT_PROCESSING_TIMEOUT_MINUTES:30}
+    recovery-batch-size: ${PAYMENT_RECOVERY_BATCH_SIZE:100}
+
+  kafka:
+    outbox-send-timeout-ms: ${OUTBOX_KAFKA_SEND_TIMEOUT_MS:5000}
+    consumer-groups:
+      loyalty: ${LOYALTY_CONSUMER_GROUP:loyalty-group}
+
+  async:
+    core-pool-size: ${ASYNC_CORE_POOL_SIZE:4}
+    max-pool-size: ${ASYNC_MAX_POOL_SIZE:8}
+    queue-capacity: ${ASYNC_QUEUE_CAPACITY:200}
+    thread-name-prefix: ${ASYNC_THREAD_NAME_PREFIX:corepay-async-}

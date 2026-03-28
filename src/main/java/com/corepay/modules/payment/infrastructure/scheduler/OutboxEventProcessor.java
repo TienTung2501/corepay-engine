@@ -10,7 +10,10 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 @Component
@@ -35,23 +38,34 @@ public class OutboxEventProcessor {
     @SchedulerLock(name = "OutboxEventProcessor_processOutboxEvents", lockAtLeastFor = "2s", lockAtMostFor = "4s")
     public void processOutboxEvents() {
         List<OutboxEvent> pendingEvents = outboxRepository.findPendingEvents(OUTBOX_BATCH_SIZE);
-        
+
+        if (pendingEvents.isEmpty()) {
+            return;
+        }
+
+        List<OutboxEvent> publishedEvents = Collections.synchronizedList(new ArrayList<>());
+        List<CompletableFuture<Void>> publishTasks = new ArrayList<>(pendingEvents.size());
+
         for (OutboxEvent event : pendingEvents) {
-            try {
-                // Topic: payment-events
-                kafkaTemplate.send("payment-events", event.getAggregateId(), event.getPayload())
-                        .get(kafkaSendTimeoutMs, TimeUnit.MILLISECONDS);
-                
-                event.markAsPublished();
-                outboxRepository.save(event);
-                
-                log.info("Published outbox event {} successfully", event.getId());
-            } catch (Exception e) {
-                if (e instanceof InterruptedException) {
-                    Thread.currentThread().interrupt();
-                }
-                log.error("Failed to publish outbox event {}", event.getId(), e);
-            }
+            CompletableFuture<Void> task = kafkaTemplate.send("payment-events", event.getAggregateId(), event.getPayload())
+                    .orTimeout(kafkaSendTimeoutMs, TimeUnit.MILLISECONDS)
+                    .thenAccept(result -> {
+                        event.markAsPublished();
+                        publishedEvents.add(event);
+                        log.info("Published outbox event {} successfully", event.getId());
+                    })
+                    .exceptionally(ex -> {
+                        log.error("Failed to publish outbox event {}", event.getId(), ex);
+                        return null;
+                    });
+
+            publishTasks.add(task);
+        }
+
+        CompletableFuture.allOf(publishTasks.toArray(new CompletableFuture[0])).join();
+
+        if (!publishedEvents.isEmpty()) {
+            outboxRepository.saveAll(publishedEvents);
         }
     }
 }

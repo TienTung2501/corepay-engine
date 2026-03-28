@@ -6,6 +6,7 @@ import com.corepay.modules.wallet.infrastructure.mapper.WalletMapper;
 import com.corepay.modules.wallet.infrastructure.persistence.repository.SpringDataWalletRepository;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 @Repository
@@ -39,5 +40,15 @@ public class WalletPersistenceAdapter implements WalletRepository {
     @Override
     public Optional<Wallet> findByIdForUpdate(String id) {
         return repository.findByIdForUpdate(id).map(mapper::toDomain);
+    }
+
+    @Override
+    public boolean debitIfSufficient(String walletId, BigDecimal amount) {
+        return repository.debitIfSufficient(walletId, amount) > 0;
+    }
+
+    @Override
+    public boolean credit(String walletId, BigDecimal amount) {
+        return repository.credit(walletId, amount) > 0;
     }
 }

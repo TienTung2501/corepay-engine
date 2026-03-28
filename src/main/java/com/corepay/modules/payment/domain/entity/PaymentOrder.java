@@ -1,7 +1,7 @@
 package com.corepay.modules.payment.domain.entity;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class PaymentOrder {
     private String id;
@@ -10,7 +10,7 @@ public class PaymentOrder {
     private String billCode;
     private BigDecimal amount;
     private PaymentStatus status;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public enum PaymentStatus {
         INIT, PROCESSING, SUCCESS, FAILED
@@ -23,7 +23,7 @@ public class PaymentOrder {
         this.billCode = billCode;
         this.amount = amount;
         this.status = status;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
     }
 
     public static PaymentOrder create(String id, String walletId, String provider, String billCode, BigDecimal amount) {
@@ -48,5 +48,5 @@ public class PaymentOrder {
     public String getBillCode() { return billCode; }
     public BigDecimal getAmount() { return amount; }
     public PaymentStatus getStatus() { return status; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    public Instant getCreatedAt() { return createdAt; }
 }

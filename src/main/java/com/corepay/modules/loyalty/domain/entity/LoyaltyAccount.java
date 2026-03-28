@@ -1,20 +1,20 @@
 package com.corepay.modules.loyalty.domain.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class LoyaltyAccount {
     private String id;
     private String userId;
     private int points;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     public LoyaltyAccount(String id, String userId, int points) {
         this.id = id;
         this.userId = userId;
         this.points = points;
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
     }
 
     public static LoyaltyAccount create(String id, String userId) {
@@ -26,12 +26,12 @@ public class LoyaltyAccount {
             throw new IllegalArgumentException("Earned points cannot be negative");
         }
         this.points += earnedPoints;
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = Instant.now();
     }
 
     public String getId() { return id; }
     public String getUserId() { return userId; }
     public int getPoints() { return points; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 }

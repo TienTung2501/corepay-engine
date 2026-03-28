@@ -1,8 +1,9 @@
 package com.corepay.modules.wallet.domain.entity;
 
+import com.corepay.shared.util.TimeOrderedIdGenerator;
+
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.UUID;
+import java.time.Instant;
 
 public class TransactionHistory {
     private final String id;
@@ -12,7 +13,7 @@ public class TransactionHistory {
     private final String transactionType;
     private final String status;
     private final String referenceKey;
-    private final LocalDateTime createdAt;
+    private final Instant createdAt;
 
     private TransactionHistory(String id,
                                String sourceWalletId,
@@ -21,7 +22,7 @@ public class TransactionHistory {
                                String transactionType,
                                String status,
                                String referenceKey,
-                               LocalDateTime createdAt) {
+                               Instant createdAt) {
         this.id = id;
         this.sourceWalletId = sourceWalletId;
         this.targetWalletId = targetWalletId;
@@ -34,27 +35,43 @@ public class TransactionHistory {
 
     public static TransactionHistory deposit(String walletId, BigDecimal amount) {
         return new TransactionHistory(
-                UUID.randomUUID().toString(),
+                TimeOrderedIdGenerator.nextId(),
                 null,
                 walletId,
                 amount,
                 "DEPOSIT",
                 "SUCCESS",
-                "DEPOSIT-" + UUID.randomUUID(),
-                LocalDateTime.now()
+                "DEPOSIT-" + TimeOrderedIdGenerator.nextId(),
+                Instant.now()
         );
     }
 
     public static TransactionHistory transfer(String sourceWalletId, String targetWalletId, BigDecimal amount, String referencePrefix) {
         return new TransactionHistory(
-                UUID.randomUUID().toString(),
+                TimeOrderedIdGenerator.nextId(),
                 sourceWalletId,
                 targetWalletId,
                 amount,
                 "TRANSFER",
                 "SUCCESS",
-                referencePrefix + "-" + UUID.randomUUID(),
-                LocalDateTime.now()
+                referencePrefix + "-" + TimeOrderedIdGenerator.nextId(),
+                Instant.now()
+        );
+    }
+
+    public static TransactionHistory transferWithReference(String sourceWalletId,
+                                                           String targetWalletId,
+                                                           BigDecimal amount,
+                                                           String referenceKey) {
+        return new TransactionHistory(
+                TimeOrderedIdGenerator.nextId(),
+                sourceWalletId,
+                targetWalletId,
+                amount,
+                "TRANSFER",
+                "SUCCESS",
+                referenceKey,
+                Instant.now()
         );
     }
 
@@ -86,7 +103,7 @@ public class TransactionHistory {
         return referenceKey;
     }
 
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 }

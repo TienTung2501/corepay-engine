@@ -7,6 +7,7 @@ import com.corepay.modules.payment.infrastructure.persistence.repository.SpringD
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -31,6 +32,28 @@ public class OutboxPersistenceAdapter implements OutboxRepository {
         entity.setCreatedAt(outboxEvent.getCreatedAt());
 
         repository.save(entity);
+    }
+
+    @Override
+    public void saveAll(List<OutboxEvent> outboxEvents) {
+        if (outboxEvents == null || outboxEvents.isEmpty()) {
+            return;
+        }
+
+        List<OutboxJpaEntity> entities = new ArrayList<>(outboxEvents.size());
+        for (OutboxEvent outboxEvent : outboxEvents) {
+            OutboxJpaEntity entity = new OutboxJpaEntity();
+            entity.setId(outboxEvent.getId());
+            entity.setAggregateType(outboxEvent.getAggregateType());
+            entity.setAggregateId(outboxEvent.getAggregateId());
+            entity.setEventType(outboxEvent.getEventType());
+            entity.setPayload(outboxEvent.getPayload());
+            entity.setStatus(outboxEvent.getStatus().name());
+            entity.setCreatedAt(outboxEvent.getCreatedAt());
+            entities.add(entity);
+        }
+
+        repository.saveAll(entities);
     }
 
     @Override

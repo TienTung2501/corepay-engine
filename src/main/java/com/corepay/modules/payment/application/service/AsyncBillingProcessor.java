@@ -8,16 +8,17 @@ import com.corepay.modules.payment.domain.port.PaymentOrderRepository;
 import com.corepay.modules.wallet.domain.port.WalletRepository;
 import com.corepay.modules.wallet.application.service.TransferMoneyService;
 import com.corepay.shared.event.PaymentCompletedEvent;
+import com.corepay.shared.util.TimeOrderedIdGenerator;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 
 @Service
 public class AsyncBillingProcessor {
@@ -36,7 +37,11 @@ public class AsyncBillingProcessor {
                                  BillingClientPort externalBillingClient,
                                  TransferMoneyService transferService,
                                  WalletRepository walletRepository,
-                                 ObjectMapper objectMapper) {
+                                 ObjectMapper objectMapper,
+                                 @Value("${app.payment.external-billing.max-retry-attempts:3}") int maxRetryAttempts,
+                                 @Value("${app.payment.external-billing.initial-retry-delay-ms:1000}") long initialRetryDelayMs,
+                                 @Value("${app.payment.external-billing.retry-backoff-multiplier:2.0}") double retryBackoffMultiplier,
+                                 @Value("${app.payment.external-billing.max-retry-delay-ms:15000}") long maxRetryDelayMs) {
         this.paymentRepository = paymentRepository;
         this.outboxRepository = outboxRepository;
         this.externalBillingClient = externalBillingClient;
@@ -48,22 +53,23 @@ public class AsyncBillingProcessor {
     /**
      * NON-REAL-TIME PART: Runs on a separate thread pool.
      */
-    @Async
+    @Async("taskExecutor")
     public void processExternalBillingAsync(String orderId, String walletId, String provider, String billCode, BigDecimal amount) {
         log.info("[BACKGROUND JOB] Dang goi sang {} de thanh toan ma {}...", provider, billCode);
-
-        boolean isSuccess;
+        
+        boolean isSuccess = false;
         try {
-            // This call can take 5-10 seconds to wait for partner API. It should not hold DB transaction.
+            // Gọi thẳng API, Spring sẽ tự động bao bọc quá trình Retry ở bên dưới
             isSuccess = externalBillingClient.payBill(provider, billCode);
         } catch (Exception e) {
-            log.error("[BACKGROUND JOB] Loi mat ket noi mang voi {}", provider, e);
+            log.error("[BACKGROUND JOB] Thanh toan that bai sau tat ca cac lan retry cho provider={}, billCode={}", provider, billCode, e);
             isSuccess = false;
         }
 
-        // 2. Chuyen sang mot method khac de update DB rat nhanh
+        // Cập nhật DB và luồng Refund
         handleBillingResult(orderId, walletId, amount, isSuccess);
     }
+
     
     @Transactional
     public void handleBillingResult(String orderId, String walletId, BigDecimal amount, boolean isSuccess) {
@@ -89,7 +95,7 @@ public class AsyncBillingProcessor {
                 String payload = objectMapper.writeValueAsString(event);
 
                 OutboxEvent outboxEvent = new OutboxEvent(
-                        UUID.randomUUID().toString(),
+                    TimeOrderedIdGenerator.nextId(),
                         "PAYMENT_ORDER",
                         orderId,
                         "PaymentCompletedEvent",
@@ -113,7 +119,7 @@ public class AsyncBillingProcessor {
             log.warn("[BACKGROUND JOB] Thanh toan That Bai. Bat dau REFUND...");
             try {
                 // Refund back to customer wallet
-                transferService.systemTransfer("SYSTEM_WALLET", walletId, amount);
+                transferService.systemTransfer("SYSTEM_WALLET", walletId, amount, "REFUND-" + orderId);
                 log.info("[BACKGROUND JOB] Da refund {} VND tra lai vi {}", amount, walletId);
             } catch (Exception refundError) {
                 log.error("[BACKGROUND JOB] Refund that bai cho order {}. Can can thiep thu cong.", orderId, refundError);

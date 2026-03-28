@@ -10,7 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 @Component
@@ -36,7 +36,7 @@ public class StaleProcessingPaymentRecoveryJob {
     @Scheduled(cron = "${app.payment.processing-timeout-cron:0 */10 * * * ?}", zone = "${app.timezone:Asia/Ho_Chi_Minh}")
     @SchedulerLock(name = "StaleProcessingPaymentRecoveryJob", lockAtLeastFor = "10s", lockAtMostFor = "5m")
     public void recoverStaleProcessingPayments() {
-        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(processingTimeoutMinutes);
+        Instant cutoff = Instant.now().minusSeconds(processingTimeoutMinutes * 60L);
         List<PaymentOrder> staleOrders = paymentOrderRepository.findStaleProcessingOrders(cutoff, batchSize);
 
         if (staleOrders.isEmpty()) {

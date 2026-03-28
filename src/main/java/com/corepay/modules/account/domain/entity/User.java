@@ -1,6 +1,6 @@
 package com.corepay.modules.account.domain.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class User {
     private String id;
@@ -9,8 +9,8 @@ public class User {
     private String pinHash;
     private String role;
     private UserStatus status;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private Instant createdAt;
+    private Instant updatedAt;
 
     public enum UserStatus {
         ACTIVE, LOCKED, BANNED
@@ -23,8 +23,8 @@ public class User {
         this.pinHash = pinHash;
         this.role = role;
         this.status = status;
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
+        this.updatedAt = Instant.now();
     }
 
     public static User create(String id, String username, String passwordHash) {
@@ -37,12 +37,12 @@ public class User {
 
     public void lock() {
         this.status = UserStatus.LOCKED;
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = Instant.now();
     }
 
     public void updatePinHash(String pinHash) {
         this.pinHash = pinHash;
-        this.updatedAt = LocalDateTime.now();
+        this.updatedAt = Instant.now();
     }
 
     public String getId() { return id; }
@@ -51,6 +51,6 @@ public class User {
     public String getPinHash() { return pinHash; }
     public String getRole() { return role; }
     public UserStatus getStatus() { return status; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
-    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
 }

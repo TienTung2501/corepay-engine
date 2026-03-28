@@ -28,4 +28,12 @@ public class ChangePinRequest {
     public void setNewPinCode(String newPinCode) {
         this.newPinCode = newPinCode;
     }
+
+    @Override
+    public String toString() {
+        return "ChangePinRequest{" +
+                "currentPinCode='***'" +
+                ", newPinCode='***'" +
+                '}';
+    }
 }

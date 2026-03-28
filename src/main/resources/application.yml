@@ -60,9 +60,8 @@ spring:
       auto-offset-reset: earliest
       max-poll-records: 50
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       properties:
-        spring.deserializer.value.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
         max.poll.interval.ms: 300000
     template:
       observation-enabled: true
@@ -89,7 +88,7 @@ app:
     refresh-token-cleanup-cron: ${REFRESH_TOKEN_CLEANUP_CRON:0 0 3 * * ?}
 
   jwt:
-    secret: ${JWT_SECRET:local-dev-jwt-secret-change-me-please-32-bytes}
+    secret: ${JWT_SECRET}
     expirationInMs: ${JWT_EXPIRATION_MS:86400000}
 
   security:
@@ -113,9 +112,20 @@ app:
     processing-timeout-cron: ${PAYMENT_PROCESSING_TIMEOUT_CRON:0 */10 * * * ?}
     processing-timeout-minutes: ${PAYMENT_PROCESSING_TIMEOUT_MINUTES:30}
     recovery-batch-size: ${PAYMENT_RECOVERY_BATCH_SIZE:100}
+    external-billing:
+      url: ${PAYMENT_EXTERNAL_BILLING_URL:http://localhost:8089}
+      max-retry-attempts: ${PAYMENT_EXTERNAL_BILLING_MAX_RETRY_ATTEMPTS:3}
+      initial-retry-delay-ms: ${PAYMENT_EXTERNAL_BILLING_INITIAL_RETRY_DELAY_MS:1000}
+      retry-backoff-multiplier: ${PAYMENT_EXTERNAL_BILLING_RETRY_BACKOFF_MULTIPLIER:2.0}
+      max-retry-delay-ms: ${PAYMENT_EXTERNAL_BILLING_MAX_RETRY_DELAY_MS:15000}
 
   kafka:
     outbox-send-timeout-ms: ${OUTBOX_KAFKA_SEND_TIMEOUT_MS:5000}
+    dlt-topic: ${PAYMENT_EVENTS_DLT_TOPIC:payment-events-dlt}
+    dlt-max-retries: ${KAFKA_DLT_MAX_RETRIES:4}
+    dlt-initial-backoff-ms: ${KAFKA_DLT_INITIAL_BACKOFF_MS:1000}
+    dlt-max-backoff-ms: ${KAFKA_DLT_MAX_BACKOFF_MS:10000}
+    dlt-backoff-multiplier: ${KAFKA_DLT_BACKOFF_MULTIPLIER:2.0}
     consumer-groups:
       loyalty: ${LOYALTY_CONSUMER_GROUP:loyalty-group}
 

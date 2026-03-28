@@ -5,5 +5,6 @@ import java.util.List;
 
 public interface OutboxRepository {
     void save(OutboxEvent outboxEvent);
+    void saveAll(List<OutboxEvent> outboxEvents);
     List<OutboxEvent> findPendingEvents(int limit);
 }

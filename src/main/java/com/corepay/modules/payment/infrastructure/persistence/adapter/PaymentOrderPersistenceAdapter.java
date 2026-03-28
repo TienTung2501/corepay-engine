@@ -8,7 +8,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -48,7 +48,7 @@ public class PaymentOrderPersistenceAdapter implements PaymentOrderRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public List<PaymentOrder> findStaleProcessingOrders(LocalDateTime createdBefore, int limit) {
+    public List<PaymentOrder> findStaleProcessingOrders(Instant createdBefore, int limit) {
         int batchSize = Math.max(1, limit);
         return repository.findByStatusAndCreatedAtBeforeOrderByCreatedAtAsc(
                         PaymentOrder.PaymentStatus.PROCESSING.name(),

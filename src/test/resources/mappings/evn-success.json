@@ -1,0 +1,12 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/__stub__/evn-success"
+	},
+	"response": {
+		"status": 200,
+		"jsonBody": {
+			"status": "SUCCESS"
+		}
+	}
+}

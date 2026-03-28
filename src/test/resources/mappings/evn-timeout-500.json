@@ -1,0 +1,13 @@
+{
+	"request": {
+		"method": "GET",
+		"urlPath": "/__stub__/evn-timeout-500"
+	},
+	"response": {
+		"status": 500,
+		"fixedDelayMilliseconds": 1500,
+		"jsonBody": {
+			"status": "TIMEOUT"
+		}
+	}
+}

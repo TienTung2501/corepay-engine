@@ -15,4 +15,11 @@ public class SetupPinRequest {
     public void setPinCode(String pinCode) {
         this.pinCode = pinCode;
     }
+
+    @Override
+    public String toString() {
+        return "SetupPinRequest{" +
+                "pinCode='***'" +
+                '}';
+    }
 }

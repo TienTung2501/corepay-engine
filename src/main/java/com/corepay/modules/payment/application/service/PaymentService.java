@@ -4,6 +4,7 @@ import com.corepay.modules.payment.domain.entity.PaymentOrder;
 import com.corepay.modules.payment.domain.port.PaymentOrderRepository;
 import com.corepay.modules.wallet.application.service.TransferMoneyService;
 import com.corepay.modules.wallet.domain.port.WalletRepository;
+import com.corepay.shared.util.TimeOrderedIdGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -12,7 +13,6 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
-import java.util.UUID;
 
 @Service
 public class PaymentService {
@@ -54,7 +54,7 @@ public class PaymentService {
         
         // 1. Tao don hang trang thai INIT
         PaymentOrder order = PaymentOrder.create(
-                UUID.randomUUID().toString(),
+            TimeOrderedIdGenerator.nextId(),
                 walletId,
                 provider,
                 billCode,

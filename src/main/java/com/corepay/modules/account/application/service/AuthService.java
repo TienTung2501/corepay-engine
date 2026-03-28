@@ -9,6 +9,7 @@ import com.corepay.modules.account.domain.port.RefreshTokenRepository;
 import com.corepay.modules.account.domain.port.UserRepository;
 import com.corepay.shared.event.UserRegisteredEvent;
 import com.corepay.shared.security.JwtTokenProvider;
+import com.corepay.shared.util.TimeOrderedIdGenerator;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -48,7 +49,7 @@ public class AuthService {
             throw new IllegalArgumentException("Username is already taken");
         }
 
-        String userId = UUID.randomUUID().toString();
+        String userId = TimeOrderedIdGenerator.nextId();
         User newUser = User.create(
                 userId,
             normalizedUsername,
@@ -159,7 +160,7 @@ public class AuthService {
 
     private String createAndSaveRefreshToken(String userId) {
         RefreshToken refreshToken = RefreshToken.create(
-                UUID.randomUUID().toString(),
+                TimeOrderedIdGenerator.nextId(),
                 userId,
                 Instant.now().plusMillis(2592000000L)
         );

@@ -3,14 +3,13 @@ package com.corepay.modules.wallet.application.listener;
 import com.corepay.modules.wallet.domain.entity.Wallet;
 import com.corepay.modules.wallet.domain.port.WalletRepository;
 import com.corepay.shared.event.UserRegisteredEvent;
+import com.corepay.shared.util.TimeOrderedIdGenerator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
-
-import java.util.UUID;
 
 @Component
 public class WalletSetupListener {
@@ -22,7 +21,7 @@ public class WalletSetupListener {
         this.walletRepository = walletRepository;
     }
 
-    @Async
+    @Async("taskExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleUserRegisteredEvent(UserRegisteredEvent event) {
         log.info("Received UserRegisteredEvent for user id: {}", event.getUserId());
@@ -34,7 +33,7 @@ public class WalletSetupListener {
         }
 
         Wallet newWallet = Wallet.create(
-                UUID.randomUUID().toString(),
+            TimeOrderedIdGenerator.nextId(),
                 event.getUserId(),
                 "VND"
         );

@@ -1,6 +1,6 @@
 package com.corepay.modules.payment.domain.entity;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 public class OutboxEvent {
     private String id;
@@ -9,7 +9,7 @@ public class OutboxEvent {
     private String eventType;
     private String payload;
     private OutboxStatus status;
-    private LocalDateTime createdAt;
+    private Instant createdAt;
 
     public enum OutboxStatus { PENDING, PUBLISHED }
 
@@ -20,7 +20,7 @@ public class OutboxEvent {
         this.eventType = eventType;
         this.payload = payload;
         this.status = OutboxStatus.PENDING;
-        this.createdAt = LocalDateTime.now();
+        this.createdAt = Instant.now();
     }
 
     public void markAsPublished() {
@@ -34,5 +34,5 @@ public class OutboxEvent {
     public String getEventType() { return eventType; }
     public String getPayload() { return payload; }
     public OutboxStatus getStatus() { return status; }
-    public LocalDateTime getCreatedAt() { return createdAt; }
+    public Instant getCreatedAt() { return createdAt; }
 }

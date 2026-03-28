@@ -7,7 +7,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
 
 public interface SpringDataPaymentOrderRepository extends JpaRepository<PaymentOrderJpaEntity, String> {
@@ -20,6 +20,6 @@ public interface SpringDataPaymentOrderRepository extends JpaRepository<PaymentO
 	                     @Param("toStatus") String toStatus);
 
 	List<PaymentOrderJpaEntity> findByStatusAndCreatedAtBeforeOrderByCreatedAtAsc(String status,
-	                                                                              LocalDateTime createdBefore,
+	                                                                              Instant createdBefore,
 	                                                                              Pageable pageable);
 }

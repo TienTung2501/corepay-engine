@@ -15,4 +15,12 @@ public class KafkaConfig {
                 .replicas(1)
                 .build();
     }
+
+    @Bean
+    public NewTopic paymentEventsDlt() {
+        return TopicBuilder.name("payment-events-dlt")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
 }
